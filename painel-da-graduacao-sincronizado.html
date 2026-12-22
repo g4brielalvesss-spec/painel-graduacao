@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Painel de acompanhamento da graduação em Geografia (UFG), com login e sincronização entre aparelhos." />
+    <link rel="icon" href="data:," />
+    <title>Painel da Graduação</title>
+    <style>
+      /* Minimalista estilo Apple/Google, com a paleta vibrante aprovada:
+         concluída verde menta, andamento amarelo vivo, planejada roxo e
+         pendente cinza azulado. O roxo também é a cor primária (botões e
+         links). As variantes "-text" são os mesmos tons escurecidos no
+         claro e clareados no escuro, só para texto pequeno ficar legível. */
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f5f7;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --dim: #6e6e73;
+        --border: rgba(0, 0, 0, 0.06);
+        --accent: #8b5cff;
+        --accent-text: #7a4dff;
+        --on-accent: #ffffff;
+        --done: #7fe85f;
+        --done-text: #2f7d1f;
+        --on-done: #1d1d1f;
+        --doing: #ffc93c;
+        --doing-text: #96690a;
+        --on-doing: #1d1d1f;
+        --planned: #8b5cff;
+        --planned-text: #7a4dff;
+        --on-planned: #ffffff;
+        --pending: #93a9bc;
+        --danger: #d92d20;
+        --danger-bg: rgba(217, 45, 32, 0.1);
+        --track: #e8eef2;
+        --shadow: 0 4px 24px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+        --radius: 28px;
+        /* Escala tipográfica compartilhada com o Painel Financeiro,
+           por papel (referência: os tamanhos menores deste painel).
+           Título da página / seção / card, percentual e detalhe de card,
+           corpo, secundário, legenda, botões e campos usam sempre estes
+           valores nos dois sites. */
+        --fs-page-title: clamp(2rem, 5vw, 2.75rem);
+        --fs-section-title: 1.375rem;
+        --fs-card-title: 1rem;
+        --fs-card-title-lg: 1.125rem;
+        --fs-card-pct: 0.875rem;
+        --fs-card-detail: 0.75rem;
+        --fs-body: 0.9375rem;
+        --fs-secondary: 0.875rem;
+        --fs-caption: 0.75rem;
+        --fs-button: 0.875rem;
+        --fs-button-sm: 0.8125rem;
+        --fs-button-primary: 0.9375rem;
+        --fs-field: 1rem;
+        --fs-hero-pct: 2.75rem;
+        --fs-stat-value: 1.75rem;
+        --fs-sheet-title: 1.5rem;
+        --fs-sheet-pct: 2.25rem;
+        --fs-sheet-stat: 1.25rem;
+        --fs-login-title: 1.625rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #000000;
+          --surface: #1c1c1e;
+          --text: #f5f5f7;
+          --dim: #98989f;
+          --border: rgba(255, 255, 255, 0.08);
+          --accent: #8b5cff;
+          --accent-text: #a581ff;
+          --on-accent: #ffffff;
+          --done: #7fe85f;
+          --done-text: #7fe85f;
+          --on-done: #1d1d1f;
+          --doing: #ffc93c;
+          --doing-text: #ffc93c;
+          --on-doing: #1d1d1f;
+          --planned: #8b5cff;
+          --planned-text: #a581ff;
+          --on-planned: #ffffff;
+          --pending: #93a9bc;
+          --danger: #ff6b5e;
+          --danger-bg: rgba(255, 107, 94, 0.16);
+          --track: #2e343a;
+          --shadow: none;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+        font-size: var(--fs-body);
+        line-height: 1.45;
+        /* The phone host's bottom bar covers the end of the page. */
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; min-height: 2.25rem; }
+      input { min-height: 2.25rem; }
+      [hidden] { display: none !important; }
+
+      .wrap { max-width: 84rem; margin: 0 auto; padding: 2rem 1rem 3.5rem; }
+      @media (min-width: 640px) { .wrap { padding: 2.75rem 1.5rem 3.5rem; } }
+
+      /* ---------- Cabeçalho ---------- */
+      .head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 1.5rem; }
+      .head .titles { flex: 1; min-width: min(100%, 18rem); }
+      h1 { margin: 0; font-size: var(--fs-page-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+      .account { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; padding-top: 0.35rem; }
+      .account .email { font-size: var(--fs-secondary); color: var(--dim); max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .account .row { display: flex; align-items: center; gap: 0.75rem; }
+      .sync { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--fs-button-sm); color: var(--dim); }
+      .sync i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--done); flex: none; }
+      .sync.busy i { background: var(--doing); }
+      .btn-ghost {
+        border: 0; border-radius: 999px; padding: 0.45rem 1.1rem;
+        background: var(--surface); color: var(--dim); font-size: var(--fs-button); font-weight: 500;
+        box-shadow: var(--shadow);
+      }
+      .btn-ghost:hover { color: var(--text); }
+
+      /* ---------- Cartão principal ---------- */
+      .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+      .hero { margin-top: 2rem; padding: 1.5rem; }
+      @media (min-width: 640px) { .hero { padding: 2.25rem; } }
+      .hero-in { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
+      @media (min-width: 640px) { .hero-in { flex-direction: row; gap: 3.5rem; } }
+      .ring-box { display: flex; flex-direction: column; align-items: center; flex: none; }
+      .ring { position: relative; width: 13rem; height: 13rem; }
+      .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+      .ring .arc { transition: stroke-dasharray 0.5s ease, stroke-dashoffset 0.5s ease; }
+      .ring .center {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+      }
+      .ring .pct { font-size: var(--fs-hero-pct); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+      .ring .lbl { margin-top: 0.25rem; font-size: var(--fs-caption); font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); }
+      .plus { margin: 1rem 0 0; min-height: 1.5rem; font-size: var(--fs-secondary); font-weight: 500; text-align: center; }
+      .plus .p-doing { color: var(--doing-text); }
+      .plus .p-planned { color: var(--planned-text); }
+      /* Grade de 2 colunas com os 5 números e, na sexta célula (à direita
+         do Total), a mensagem de resumo. Em telas estreitas o Total e a
+         mensagem ocupam a largura toda, um abaixo do outro. */
+      .hero-side {
+        width: 100%; flex: 1;
+        display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 2rem;
+      }
+      .stats { display: contents; }
+      .stat dt { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-secondary); font-weight: 500; color: var(--dim); }
+      .stat .dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; flex: none; }
+      .stat dd { margin: 0.25rem 0 0; font-size: var(--fs-stat-value); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+      .stat dd small { display: block; margin-top: 0.125rem; font-size: var(--fs-secondary); font-weight: 400; letter-spacing: normal; color: var(--dim); }
+      .stat.total { grid-column: 1 / -1; }
+      .hint {
+        grid-column: 1 / -1; align-self: center;
+        margin: 0; font-size: var(--fs-body); line-height: 1.55; color: var(--dim);
+      }
+      @media (min-width: 900px) {
+        .stat.total, .hint { grid-column: auto; }
+      }
+
+      /* ---------- Períodos ---------- */
+      h2 { margin: 3rem 0 0; font-size: var(--fs-section-title); font-weight: 600; letter-spacing: -0.02em; }
+      .periods { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+      @media (min-width: 768px) { .periods { grid-template-columns: repeat(5, 1fr); gap: 1rem; } }
+      .pcard {
+        background: var(--surface); border: 0; border-radius: 1.5rem; box-shadow: var(--shadow);
+        padding: 1rem; width: 100%; text-align: left; color: inherit; font: inherit;
+      }
+      .pcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .pcard .top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+      .pcard .name { font-size: var(--fs-card-title); font-weight: 600; }
+      .pcard .top-right { display: inline-flex; align-items: center; gap: 0.25rem; }
+      .pcard .chev { color: var(--dim); font-size: 1.25rem; font-weight: 400; line-height: 1; }
+      .pcard:hover .chev { color: var(--accent-text); }
+      .pcard .pct-inline { font-size: var(--fs-card-pct); color: var(--dim); display: none; }
+      .pcard .pct-below { display: block; font-size: var(--fs-card-pct); color: var(--dim); }
+      @media (min-width: 480px) {
+        .pcard .pct-inline { display: inline; }
+        .pcard .pct-below { display: none; }
+      }
+      .bar { margin-top: 0.75rem; display: flex; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--pending); }
+      .bar i { display: block; height: 100%; transition: width 0.5s ease; }
+      .bar .done { background: var(--done); }
+      .bar .doing { background: var(--doing); }
+      .bar .planned { background: var(--planned); }
+      .legend {
+        margin-top: 0.625rem; display: flex; flex-wrap: wrap; align-items: center;
+        gap: 0.25rem 0.625rem; font-size: var(--fs-card-detail); font-weight: 500; line-height: 1.35; color: var(--dim);
+      }
+      .legend span { display: inline-flex; align-items: center; gap: 0.25rem; }
+      .legend i { width: 0.375rem; height: 0.375rem; border-radius: 50%; flex: none; }
+      .legend .l-done { color: var(--done-text); }
+      .legend .l-done i { background: var(--done); }
+      .legend .l-doing { color: var(--doing-text); }
+      .legend .l-doing i { background: var(--doing); }
+      .legend .l-planned { color: var(--planned-text); }
+      .legend .l-planned i { background: var(--planned); }
+      .legend .l-pend i { background: var(--pending); }
+
+      /* ---------- Disciplinas ---------- */
+      .all-disciplines {
+        margin-top: 3.5rem; width: 100%; border: 0; text-align: left; color: var(--text); font: inherit;
+        display: flex; align-items: center; gap: 0.875rem; padding: 1.5rem;
+      }
+      @media (min-width: 640px) { .all-disciplines { padding: 1.75rem 2rem; } }
+      .all-disciplines:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      /* O bloco é um cartão neutro como os demais; o que o distingue é
+         só a cor do título: Todas as disciplinas em roxo (a cor
+         primária). Ícone, rótulo, subtítulo e seta ficam neutros. */
+      .ad-icon {
+        flex: none; width: 3.25rem; height: 3.25rem; border-radius: 1rem;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--track); color: var(--dim);
+      }
+      .ad-icon svg { width: 1.75rem; height: 1.75rem; }
+      .all-disciplines .ad-text { flex: 1; min-width: 0; }
+      .all-disciplines .ad-kicker {
+        display: block; font-size: 0.6875rem; font-weight: 600;
+        letter-spacing: 0.09em; text-transform: uppercase; color: var(--dim);
+      }
+      .all-disciplines .ad-title {
+        display: block; margin-top: 0.125rem;
+        font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2;
+      }
+      .disc-block .ad-title { color: var(--planned-text); }
+      .all-disciplines .ad-sub {
+        display: block; margin-top: 0.25rem; font-size: var(--fs-secondary);
+        color: var(--dim);
+      }
+      .all-disciplines .chev {
+        flex: none; color: var(--dim);
+        font-size: 1.375rem; font-weight: 400; line-height: 1;
+      }
+      .tools { margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+      .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .filter {
+        border: 0; border-radius: 999px; padding: 0.5rem 1rem;
+        background: var(--surface); color: var(--dim); box-shadow: var(--shadow);
+        font-size: var(--fs-button); font-weight: 500; transition: background-color 0.2s, color 0.2s;
+      }
+      .filter.on { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+      .notice { margin: 1rem 0 0; font-size: var(--fs-secondary); font-weight: 500; color: var(--doing-text); }
+      .groups { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+      .group { overflow: hidden; }
+      .group-head { display: flex; align-items: baseline; justify-content: space-between; padding: 1.25rem 1.5rem 0.5rem; }
+      @media (min-width: 640px) { .group-head { padding-left: 1.75rem; padding-right: 1.75rem; } }
+      .group-head h3 { margin: 0; font-size: var(--fs-card-title); font-weight: 600; }
+      .group-head span { font-size: var(--fs-secondary); color: var(--dim); }
+      .group ul { list-style: none; margin: 0; padding: 0; }
+      .row-item {
+        display: flex; flex-direction: column; gap: 0.75rem;
+        border-top: 1px solid var(--border); padding: 1rem 1.5rem;
+      }
+      @media (min-width: 640px) {
+        .row-item { flex-direction: row; align-items: center; padding-left: 1.75rem; padding-right: 1.75rem; }
+      }
+      .row-item .info { display: flex; flex: 1; align-items: baseline; gap: 0.75rem; }
+      .row-item .dname { flex: 1; }
+      .row-item .dname.done { color: var(--dim); }
+      .row-item .hours { font-size: var(--fs-secondary); color: var(--dim); }
+      .seg { display: flex; border-radius: 999px; background: var(--track); padding: 3px; flex: none; }
+      .seg button {
+        flex: 1; border: 0; border-radius: 999px; background: transparent; color: var(--dim);
+        padding: 0.375rem 0.375rem; font-size: var(--fs-card-detail); font-weight: 500; white-space: nowrap;
+        transition: background-color 0.2s, color 0.2s;
+      }
+      @media (min-width: 640px) { .seg button { flex: none; padding-left: 0.75rem; padding-right: 0.75rem; font-size: var(--fs-button-sm); } }
+      .seg button.on-c { background: var(--done); color: var(--on-done); }
+      .seg button.on-a { background: var(--doing); color: var(--on-doing); }
+      .seg button.on-pl { background: var(--planned); color: var(--on-planned); }
+      .seg button.on-p { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+      .empty { padding: 2.5rem 0; text-align: center; font-size: var(--fs-secondary); color: var(--dim); }
+
+      /* ---------- Telinha do período (abre ao tocar no cartão) ---------- */
+      .period-overlay {
+        position: fixed; inset: 0; z-index: 40;
+        display: flex; align-items: center; justify-content: center;
+        padding: 1.25rem;
+        padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: rgba(0, 0, 0, 0.45);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+      }
+      .period-sheet {
+        width: 100%; max-width: 38rem; max-height: calc(100svh - 2.5rem);
+        overflow-y: auto; overscroll-behavior: contain;
+        padding: 1.5rem; animation: tour-in 0.25s ease;
+      }
+      @media (min-width: 640px) { .period-sheet { padding: 2rem; } }
+      @media (max-width: 639px) {
+        .period-overlay {
+          align-items: flex-end; padding: 0.75rem;
+          padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        }
+        .period-sheet { max-height: calc(100svh - 1.5rem); border-radius: 1.5rem; }
+      }
+      .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .btn-back {
+        border: 0; border-radius: 999px; padding: 0.45rem 1.1rem;
+        background: var(--track); color: var(--text); font-size: var(--fs-button); font-weight: 500;
+      }
+      .btn-back:hover { color: var(--accent-text); }
+      .sheet-title { margin: 1.25rem 0 0; font-size: var(--fs-sheet-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+      .sheet-sub { margin: 0.25rem 0 0; font-size: var(--fs-secondary); color: var(--dim); }
+      .sheet-summary { margin-top: 1.5rem; display: flex; align-items: baseline; gap: 0.75rem; }
+      .sheet-pct { font-size: var(--fs-sheet-pct); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+      .sheet-pct-lbl { font-size: var(--fs-secondary); color: var(--dim); }
+      .period-sheet .bar { height: 0.5rem; margin-top: 1rem; }
+      .sheet-stats { margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+      @media (min-width: 640px) { .sheet-stats { grid-template-columns: repeat(4, 1fr); } }
+      .list-sheet { max-width: 46rem; }
+      .list-sheet .groups { margin-top: 1.25rem; }
+      .list-sheet .group { box-shadow: none; border: 1px solid var(--border); }
+      .period-sheet .row-item { flex-direction: column; align-items: stretch; }
+      .period-sheet .seg button { flex: 1; }
+      .sheet-stat dt { display: flex; align-items: center; gap: 0.375rem; font-size: var(--fs-button-sm); font-weight: 500; color: var(--dim); }
+      .sheet-stat .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: none; }
+      .sheet-stat dd { margin: 0.25rem 0 0; font-size: var(--fs-sheet-stat); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+      .sheet-stat dd small { display: block; margin-top: 0.125rem; font-size: var(--fs-button-sm); font-weight: 400; letter-spacing: normal; color: var(--dim); }
+      .sheet-list { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+      .sheet-list .row-item { padding-left: 0; padding-right: 0; }
+
+      .foot { margin-top: 3rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .btn-reset {
+        border: 0; border-radius: 999px; padding: 0.625rem 1.25rem;
+        background: var(--surface); color: var(--dim); box-shadow: var(--shadow);
+        font-size: var(--fs-button); font-weight: 500; transition: background-color 0.2s, color 0.2s;
+      }
+      .btn-reset.confirm { background: var(--doing); color: var(--on-doing); box-shadow: none; }
+
+      /* ---------- Login / carregando ---------- */
+      .center-screen {
+        min-height: 100svh; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; padding: 1.5rem 1rem;
+      }
+      .loading { color: var(--dim); font-size: var(--fs-body); }
+      .login-card { width: 100%; max-width: 24rem; padding: 2.25rem 2rem; }
+      .login-card h1 { text-align: center; font-size: var(--fs-login-title); }
+      .login-form { margin-top: 1.75rem; display: flex; flex-direction: column; gap: 0.875rem; }
+      .field label { display: block; margin-bottom: 0.375rem; font-size: var(--fs-secondary); font-weight: 500; color: var(--dim); }
+      .field input {
+        width: 100%; border: 1px solid var(--border); border-radius: 0.875rem;
+        background: var(--bg); color: var(--text); padding: 0.75rem 1rem; font-size: var(--fs-field);
+        outline: none;
+      }
+      .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+      .btn-primary {
+        border: 0; border-radius: 999px; padding: 0.8rem 1.25rem; margin-top: 0.375rem;
+        background: var(--accent); color: var(--on-accent); font-size: var(--fs-button-primary); font-weight: 600;
+      }
+      .btn-primary:disabled { opacity: 0.55; cursor: default; }
+      .login-error { margin: 0; font-size: var(--fs-secondary); font-weight: 500; color: var(--doing-text); text-align: center; }
+      .login-ok { margin: 0; font-size: var(--fs-secondary); font-weight: 500; color: var(--done-text); text-align: center; }
+      .login-links { margin-top: 1.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+      .link-btn {
+        border: 0; background: none; color: var(--accent-text); font-size: var(--fs-button-primary); font-weight: 500;
+        padding: 0.4rem 0.75rem; min-height: 2.25rem;
+      }
+      .link-btn.dim { color: var(--dim); font-size: var(--fs-button); font-weight: 400; }
+
+      /* ---------- Tour de boas-vindas (primeiro acesso) ---------- */
+      .tour-overlay {
+        position: fixed; inset: 0; z-index: 50;
+        display: flex; align-items: center; justify-content: center;
+        padding: 1.25rem;
+        padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: rgba(0, 0, 0, 0.45);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+      }
+      .tour-card {
+        position: relative; width: 100%; max-width: 26rem;
+        padding: 2rem 1.75rem 1.5rem; text-align: center;
+        animation: tour-in 0.25s ease;
+      }
+      @keyframes tour-in {
+        from { opacity: 0; transform: translateY(8px) scale(0.98); }
+        to { opacity: 1; transform: none; }
+      }
+      .tour-close {
+        position: absolute; top: 0.75rem; right: 0.75rem;
+        width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%;
+        background: var(--track); color: var(--dim); font-size: var(--fs-body); line-height: 1;
+      }
+      .tour-close:hover { color: var(--text); }
+      .tour-visual {
+        min-height: 5.5rem; display: flex; flex-wrap: wrap;
+        align-items: center; justify-content: center; gap: 0.5rem;
+        margin-bottom: 1.25rem;
+      }
+      .tour-visual .seg, .tour-visual .filter { pointer-events: none; }
+      .tour-visual .seg { flex-wrap: wrap; justify-content: center; border-radius: 1.375rem; max-width: 100%; }
+      .tour-visual .filter { background: var(--track); box-shadow: none; }
+      .tour-visual .filter.on { background: var(--accent); }
+      .tour-visual .sync-pill {
+        display: inline-flex; align-items: center; gap: 0.5rem;
+        border-radius: 999px; background: var(--track);
+        padding: 0.55rem 1.1rem; font-size: var(--fs-button); font-weight: 500; color: var(--dim);
+      }
+      .tour-visual .sync-pill i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--done); }
+      .tour-card h2 { margin: 0; font-size: var(--fs-section-title); }
+      .tour-body { margin: 0.625rem 0 0; font-size: var(--fs-body); color: var(--dim); line-height: 1.6; }
+      .tour-dots { display: flex; gap: 0.375rem; justify-content: center; margin: 1.5rem 0 1.25rem; }
+      .tour-dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--track); }
+      .tour-dots i.on { background: var(--accent); }
+      .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+      .tour-skip {
+        border: 0; background: none; color: var(--dim);
+        font-size: var(--fs-button-primary); font-weight: 500; padding: 0.5rem 0.75rem;
+      }
+      .tour-skip:hover { color: var(--text); }
+      .tour-next {
+        border: 0; border-radius: 999px; padding: 0.7rem 1.75rem;
+        background: var(--accent); color: var(--on-accent);
+        font-size: var(--fs-button-primary); font-weight: 600;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ring .arc, .bar i, .filter, .seg button, .btn-reset { transition: none; }
+        .tour-card, .period-sheet { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Carregando (enquanto o Firebase confirma se há login) -->
+    <div class="center-screen" id="screen-loading">
+      <p class="loading">Carregando…</p>
+    </div>
+
+    <!-- Login -->
+    <div class="center-screen" id="screen-login" hidden>
+      <div class="card login-card">
+        <h1>Graduação em Geografia</h1>
+        <form class="login-form" id="login-form" novalidate>
+          <div class="field">
+            <label for="login-email">E-mail</label>
+            <input id="login-email" type="email" autocomplete="email" inputmode="email" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Senha</label>
+            <input id="login-password" type="password" autocomplete="current-password" required />
+          </div>
+          <p class="login-error" id="login-error" role="alert" hidden></p>
+          <p class="login-ok" id="login-ok" role="status" hidden></p>
+          <button class="btn-primary" id="login-submit" type="submit">Entrar</button>
+        </form>
+        <div class="login-links">
+          <button class="link-btn" id="login-toggle" type="button">Criar conta</button>
+          <button class="link-btn dim" id="login-forgot" type="button">Esqueci minha senha</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel -->
+    <main class="wrap" id="screen-panel" hidden>
+      <header class="head">
+        <div class="titles">
+          <h1>Graduação em Geografia</h1>
+        </div>
+        <div class="account">
+          <span class="email" id="account-email"></span>
+          <span class="row">
+            <span class="sync" id="sync-status"><i></i><span id="sync-text">Sincronizado</span></span>
+            <button class="btn-ghost" id="btn-logout" type="button">Sair</button>
+          </span>
+        </div>
+      </header>
+
+      <section class="card hero" aria-label="Integralização">
+        <div class="hero-in">
+          <div class="ring-box">
+            <div class="ring">
+              <svg viewBox="0 0 200 200" role="img" id="ring-svg" aria-label="Integralização">
+                <circle cx="100" cy="100" r="84" fill="none" stroke="var(--pending)" stroke-width="16" />
+                <circle class="arc" id="arc-planned" cx="100" cy="100" r="84" fill="none" stroke="var(--planned)" stroke-width="16" stroke-dasharray="0 999" />
+                <circle class="arc" id="arc-doing" cx="100" cy="100" r="84" fill="none" stroke="var(--doing)" stroke-width="16" stroke-dasharray="0 999" />
+                <circle class="arc" id="arc-done" cx="100" cy="100" r="84" fill="none" stroke="var(--done)" stroke-width="16" stroke-dasharray="0 999" />
+              </svg>
+              <div class="center">
+                <span class="pct" id="ring-pct">0%</span>
+                <span class="lbl">integralização</span>
+              </div>
+            </div>
+            <p class="plus" id="ring-plus"></p>
+          </div>
+          <div class="hero-side">
+            <dl class="stats" id="stats"></dl>
+            <p class="hint" id="hint"></p>
+          </div>
+        </div>
+      </section>
+
+      <h2>Progresso por período</h2>
+      <div class="periods" id="periods"></div>
+
+      <button type="button" class="card all-disciplines disc-block" id="btn-all-disciplines" aria-haspopup="dialog">
+        <span class="ad-icon disc" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-1.5-1.2-3.5-2-6-2v14c2.5 0 4.5.8 6 2 1.5-1.2 3.5-2 6-2V4c-2.5 0-4.5.8-6 2z" /><path d="M12 6v14" /></svg>
+        </span>
+        <span class="ad-text">
+          <span class="ad-kicker">Grade do curso</span>
+          <span class="ad-title">Todas as disciplinas</span>
+          <span class="ad-sub" id="all-disciplines-sub">Ver a lista completa e filtrar por status</span>
+        </span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+      <p class="notice" role="status" hidden></p>
+
+      <div class="foot">
+        <button class="btn-reset" id="btn-reset" type="button">Zerar progresso</button>
+      </div>
+    </main>
+
+    <!-- Telinha do período: abre ao tocar num cartão de período -->
+    <div class="period-overlay" id="period-sheet" hidden>
+      <div class="card period-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div id="period-content"></div>
+      </div>
+    </div>
+
+    <!-- Lista completa: abre pelo botão "Todas as disciplinas" -->
+    <div class="period-overlay" id="list-sheet" hidden>
+      <div class="card period-sheet list-sheet" role="dialog" aria-modal="true" aria-labelledby="list-title">
+        <div class="sheet-head"><button type="button" class="btn-back" data-close-list>‹ Voltar</button></div>
+        <h2 class="sheet-title" id="list-title">Todas as disciplinas</h2>
+        <p class="sheet-sub" id="list-sub"></p>
+        <div class="tools">
+          <div class="filters" id="filters" role="group" aria-label="Filtrar disciplinas"></div>
+        </div>
+        <p class="notice" role="status" hidden></p>
+        <div class="groups" id="groups"></div>
+      </div>
+    </div>
+
+    <!-- Tour de boas-vindas: aparece só no primeiro acesso da conta -->
+    <div class="tour-overlay" id="tour" hidden>
+      <div class="card tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body">
+        <button class="tour-close" id="tour-close" type="button" aria-label="Fechar tour">✕</button>
+        <div class="tour-visual" id="tour-visual" aria-hidden="true"></div>
+        <h2 id="tour-title"></h2>
+        <p class="tour-body" id="tour-body"></p>
+        <div class="tour-dots" id="tour-dots" aria-hidden="true"></div>
+        <div class="tour-actions">
+          <button class="tour-skip" id="tour-skip" type="button">Pular</button>
+          <button class="tour-next" id="tour-next" type="button">Próximo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase (build clássico/compat via CDN: mesmo projeto, mesma conta) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        /* Grade do curso: [período, nome, horas]. Conta nova começa do zero,
+           com tudo pendente, e cada pessoa marca o seu próprio progresso. */
+        var DISCIPLINES = [
+          ["-", "Atividades complementares", 200],
+          ["1º", "Astronomia", 64],
+          ["1º", "Cartografia I", 64],
+          ["1º", "Geografia da População I", 64],
+          ["1º", "Geografia e Sociedade", 64],
+          ["1º", "Organização do Trabalho Científico", 64],
+          ["2º", "Cartografia II", 64],
+          ["2º", "Climatologia I", 64],
+          ["2º", "Estatística Aplicada à Geografia", 64],
+          ["2º", "Geologia I", 64],
+          ["2º", "Geopolítica e Geografia Política", 64],
+          ["3º", "Fundamentos Filosóficos da Educação", 64],
+          ["3º", "Geografia Agrária I", 64],
+          ["3º", "Geomorfologia I", 64],
+          ["3º", "Psicologia da Educação I", 64],
+          ["3º", "Teoria e Metodologia da Geografia I", 64],
+          ["4º", "Geografia Urbana I", 64],
+          ["4º", "Optativa I", 64],
+          ["4º", "Pedologia", 64],
+          ["4º", "Políticas Educacionais no Brasil", 64],
+          ["4º", "Teoria e Metodologia da Geografia II", 64],
+          ["5º", "Biogeografia", 64],
+          ["5º", "Didática em Geografia I", 64],
+          ["5º", "Estágio Curricular I", 128],
+          ["5º", "Geografia de Goiás", 64],
+          ["5º", "Optativa II", 64],
+          ["6º", "Didática em Geografia II", 64],
+          ["6º", "Educação Ambiental", 64],
+          ["6º", "Estágio Curricular II", 160],
+          ["6º", "Geografia da Indústria", 64],
+          ["7º", "Estágio Curricular III", 128],
+          ["7º", "Metodologia do Ensino I", 64],
+          ["7º", "Núcleo livre I", 64],
+          ["7º", "Optativa III", 64],
+          ["7º", "TCC I", 64],
+          ["8º", "Libras", 64],
+          ["8º", "Metodologia do Ensino II", 64],
+          ["8º", "Núcleo Livre II", 64],
+          ["8º", "TCC II", 64]
+        ];
+        var PERIODS = ["1º", "2º", "3º", "4º", "5º", "6º", "7º", "8º", "-"];
+        /* "pl" = planejada para o próximo período: não conta como
+           concluída nem em andamento na integralização. */
+        var STATUS_OPTIONS = [
+          { value: "p", label: "Pendente" },
+          { value: "pl", label: "Planejada" },
+          { value: "a", label: "Andamento" },
+          { value: "c", label: "Concluída" }
+        ];
+        var FILTERS = [
+          { value: "all", label: "Todas" },
+          { value: "p", label: "Pendentes" },
+          { value: "pl", label: "Planejadas" },
+          { value: "a", label: "Em andamento" },
+          { value: "c", label: "Concluídas" }
+        ];
+        var RING_C = 2 * Math.PI * 84;
+
+        /* Status inicial de uma conta nova (e destino do "Zerar progresso"):
+           tudo pendente, 0% de integralização. */
+        function seedStatus() {
+          var map = {};
+          DISCIPLINES.forEach(function (d, i) { map[String(i + 1)] = "p"; });
+          return map;
+        }
+        function validStatus(s) { return s === "p" || s === "pl" || s === "a" || s === "c"; }
+
+        var items = DISCIPLINES.map(function (d, i) {
+          return { id: i + 1, period: d[0], name: d[1], hours: d[2], status: "p" };
+        });
+        var filter = "all";
+        var openPeriod = null; /* período aberto na telinha, ou null */
+        var listOpen = false; /* lista completa aberta ou não */
+        var confirmReset = false;
+        var resetTimer = null;
+
+        function $(id) { return document.getElementById(id); }
+        function esc(t) {
+          return String(t).replace(/[&<>"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+          });
+        }
+        function sumHours(list, status) {
+          return list.reduce(function (acc, i) { return acc + (i.status === status ? i.hours : 0); }, 0);
+        }
+        function countBy(list, status) {
+          return list.filter(function (i) { return i.status === status; }).length;
+        }
+        /* Linha de uma disciplina com os botões de status: usada na lista
+           principal e na telinha do período, com o mesmo comportamento. */
+        function disciplineRow(item) {
+          var buttons = STATUS_OPTIONS.map(function (opt) {
+            var selected = item.status === opt.value;
+            return '<button type="button" data-id="' + item.id + '" data-status="' + opt.value + '"' +
+              (selected ? ' class="on-' + opt.value + '"' : "") +
+              ' aria-pressed="' + selected + '" aria-label="' + esc(item.name) + ": " + opt.label + '">' +
+              opt.label + "</button>";
+          }).join("");
+          var nameHtml = '<span class="dname' + (item.status === "c" ? " done" : "") + '">' +
+            esc(item.name) + "</span>";
+          return '<li class="row-item"><div class="info">' + nameHtml +
+            '<span class="hours">' + item.hours + 'h</span></div>' +
+            '<div class="seg" role="group" aria-label="Status de ' + esc(item.name) + '">' + buttons + "</div></li>";
+        }
+
+        /* ---------------- Renderização do painel ---------------- */
+        function render() {
+          var total = items.reduce(function (acc, i) { return acc + i.hours; }, 0);
+          var done = sumHours(items, "c");
+          var doing = sumHours(items, "a");
+          var planned = sumHours(items, "pl");
+          var pending = total - done - doing - planned;
+          var donePct = total ? done / total : 0;
+          var doingPct = total ? doing / total : 0;
+          var plannedPct = total ? planned / total : 0;
+
+          $("ring-pct").textContent = Math.round(donePct * 100) + "%";
+          $("ring-svg").setAttribute("aria-label", "Integralização de " + Math.round(donePct * 100) + "%");
+          var plusParts = [];
+          if (doing > 0) plusParts.push('<span class="p-doing">+' + Math.round(doingPct * 100) + "% em andamento</span>");
+          if (planned > 0) plusParts.push('<span class="p-planned">' + Math.round(plannedPct * 100) + "% planejado</span>");
+          $("ring-plus").innerHTML = plusParts.join(" · ");
+          var arcDone = $("arc-done"), arcDoing = $("arc-doing"), arcPlanned = $("arc-planned");
+          arcDone.setAttribute("stroke-dasharray", donePct * RING_C + " " + RING_C);
+          arcDoing.setAttribute("stroke-dasharray", doingPct * RING_C + " " + RING_C);
+          arcDoing.setAttribute("stroke-dashoffset", -donePct * RING_C);
+          arcPlanned.setAttribute("stroke-dasharray", plannedPct * RING_C + " " + RING_C);
+          arcPlanned.setAttribute("stroke-dashoffset", -(donePct + doingPct) * RING_C);
+
+          var stats = [
+            { label: "Concluída", hours: done, count: countBy(items, "c"), dot: "var(--done)", opacity: "" },
+            { label: "Em andamento", hours: doing, count: countBy(items, "a"), dot: "var(--doing)", opacity: "" },
+            { label: "Planejada", hours: planned, count: countBy(items, "pl"), dot: "var(--planned)", opacity: "" },
+            { label: "Pendente", hours: pending, count: countBy(items, "p"), dot: "var(--pending)", opacity: "" },
+            { label: "Total", hours: total, count: items.length, dot: "", opacity: "", total: true }
+          ];
+          $("stats").innerHTML = stats.map(function (s) {
+            return '<div class="stat' + (s.total ? " total" : "") + '"><dt>' +
+              (s.dot ? '<span class="dot" aria-hidden="true" style="background:' + s.dot + s.opacity + '"></span>' : "") +
+              s.label + "</dt><dd>" + s.hours + "h<small>" + s.count + " " +
+              (s.count === 1 ? "componente" : "componentes") + "</small></dd></div>";
+          }).join("");
+
+          /* A mensagem projeta como fica ao concluir o que está em
+             andamento e o que está planejado. O percentual projetado soma
+             os percentuais já exibidos no gráfico, para os números da
+             tela fecharem entre si. */
+          var donePctR = Math.round(donePct * 100);
+          var projectedPct = pending === 0
+            ? 100
+            : Math.min(100, donePctR + Math.round(doingPct * 100) + Math.round(plannedPct * 100));
+          var afterText = pending > 0
+            ? " e faltarão " + pending + "h para concluir o curso."
+            : " e você conclui o curso.";
+          $("hint").textContent = doing > 0 && planned > 0
+            ? "Concluindo o que está em andamento (" + doing + "h) e as " + planned +
+              "h planejadas, a integralização sobe de " + donePctR + "% para " +
+              projectedPct + "%" + afterText
+            : doing > 0
+              ? "Concluindo o que está em andamento (" + doing +
+                "h), a integralização sobe de " + donePctR + "% para " +
+                projectedPct + "%" + afterText
+              : planned > 0
+                ? "Nenhuma disciplina em andamento. Concluindo as " + planned +
+                  "h planejadas para o próximo período, a integralização sobe de " +
+                  donePctR + "% para " + projectedPct + "%" + afterText
+                : pending > 0
+                  ? "Nenhuma disciplina em andamento. Faltam " + pending +
+                    "h para concluir o curso."
+                  : "Você concluiu todas as disciplinas do curso.";
+          $("all-disciplines-sub").textContent = items.length +
+            " disciplinas · filtrar por status" +
+            (planned > 0 ? " · " + countBy(items, "pl") + (countBy(items, "pl") === 1 ? " planejada" : " planejadas") : "");
+          $("list-sub").textContent = items.length + " disciplinas · " + total + "h no total";
+
+          /* Cartões por período: o percentual principal conta concluído +
+             em andamento; a legenda mostra só os status presentes na barra. */
+          $("periods").innerHTML = PERIODS.map(function (period) {
+            var group = items.filter(function (i) { return i.period === period; });
+            if (!group.length) return "";
+            var gTotal = group.reduce(function (acc, i) { return acc + i.hours; }, 0);
+            var gDone = sumHours(group, "c");
+            var gDoing = sumHours(group, "a");
+            var gPlanned = sumHours(group, "pl");
+            var gPending = gTotal - gDone - gDoing - gPlanned;
+            var gPct = Math.round(((gDone + gDoing) / gTotal) * 100);
+            var gDonePct = Math.round((gDone / gTotal) * 100);
+            var gDoingPct = gPct - gDonePct;
+            var gPlannedPct = Math.round((gPlanned / gTotal) * 100);
+            var gPendingPct = Math.max(0, 100 - gPct - gPlannedPct);
+            var label = period === "-" ? "Outros" : period;
+            var aria = (period === "-" ? "Outros" : period + " período") + ": " +
+              gDone + " de " + gTotal + " horas concluídas" +
+              (gDoing > 0 ? ", " + gDoing + " em andamento" : "") +
+              (gPlanned > 0 ? ", " + gPlanned + " planejadas" : "") +
+              (gPending > 0 ? ", " + gPending + " pendentes" : "");
+            var legend = "";
+            if (gDone > 0) legend += '<span class="l-done"><i aria-hidden="true"></i>' + gDonePct + "% concluído</span>";
+            if (gDoing > 0) legend += '<span class="l-doing"><i aria-hidden="true"></i>' + gDoingPct + "% andamento</span>";
+            if (gPlanned > 0) legend += '<span class="l-planned"><i aria-hidden="true"></i>' + gPlannedPct + "% planejado</span>";
+            if (gPending > 0) legend += '<span class="l-pend"><i aria-hidden="true"></i>' + gPendingPct + "% pendente</span>";
+            return '<button type="button" class="pcard" data-period="' + esc(period) + '"' +
+              ' aria-haspopup="dialog" aria-label="Abrir ' + esc(aria) + '">' +
+              '<span class="top"><span class="name">' + label + "</span>" +
+              '<span class="top-right"><span class="pct-inline">' + gPct + '%</span>' +
+              '<span class="chev" aria-hidden="true">›</span></span></span>' +
+              '<span class="pct-below">' + gPct + "%</span>" +
+              '<span class="bar" aria-hidden="true">' +
+              '<i class="done" style="width:' + (gDone / gTotal) * 100 + '%"></i>' +
+              '<i class="doing" style="width:' + (gDoing / gTotal) * 100 + '%"></i>' +
+              '<i class="planned" style="width:' + (gPlanned / gTotal) * 100 + '%"></i></span>' +
+              '<span class="legend">' + legend + "</span></button>";
+          }).join("");
+
+          $("filters").innerHTML = FILTERS.map(function (f) {
+            return '<button type="button" class="filter' + (filter === f.value ? " on" : "") +
+              '" data-filter="' + f.value + '" aria-pressed="' + (filter === f.value) + '">' + f.label + "</button>";
+          }).join("");
+
+          var anyVisible = false;
+          var groupsHtml = PERIODS.map(function (period) {
+            var group = items.filter(function (i) { return i.period === period; });
+            var visible = group.filter(function (i) { return filter === "all" || i.status === filter; });
+            if (!visible.length) return "";
+            anyVisible = true;
+            var gTotal = group.reduce(function (acc, i) { return acc + i.hours; }, 0);
+            var gDone = sumHours(group, "c");
+            var title = period === "-" ? "Outros" : period + " período";
+            var rows = visible.map(disciplineRow).join("");
+            return '<section class="card group" aria-label="' + esc(title) + '">' +
+              '<div class="group-head"><h3>' + title + "</h3><span>" + gDone + " de " + gTotal + "h</span></div>" +
+              "<ul>" + rows + "</ul></section>";
+          }).join("");
+          $("groups").innerHTML = anyVisible ? groupsHtml : '<p class="empty">Nenhuma disciplina neste filtro.</p>';
+
+          /* Se a telinha de um período estiver aberta, ela acompanha as
+             mudanças (inclusive as que chegam sincronizadas). */
+          if (openPeriod) renderPeriodSheet();
+        }
+
+        /* ---------------- Telinha do período ---------------- */
+        function renderPeriodSheet() {
+          if (!openPeriod) return;
+          var group = items.filter(function (i) { return i.period === openPeriod; });
+          if (!group.length) return;
+          var gTotal = group.reduce(function (acc, i) { return acc + i.hours; }, 0);
+          var gDone = sumHours(group, "c");
+          var gDoing = sumHours(group, "a");
+          var gPlanned = sumHours(group, "pl");
+          var gPending = gTotal - gDone - gDoing - gPlanned;
+          var gPct = Math.round(((gDone + gDoing) / gTotal) * 100);
+          var title = openPeriod === "-" ? "Outros" : openPeriod + " período";
+          var stats = [
+            { label: "Concluído", hours: gDone, dot: "var(--done)", opacity: "" },
+            { label: "Em andamento", hours: gDoing, dot: "var(--doing)", opacity: "" },
+            { label: "Planejado", hours: gPlanned, dot: "var(--planned)", opacity: "" },
+            { label: "Pendente", hours: gPending, dot: "var(--pending)", opacity: "" }
+          ];
+          $("period-content").innerHTML =
+            '<div class="sheet-head"><button type="button" class="btn-back" data-close>‹ Voltar</button></div>' +
+            '<h2 class="sheet-title" id="sheet-title">' + esc(title) + "</h2>" +
+            '<p class="sheet-sub">' + group.length + (group.length === 1 ? " disciplina" : " disciplinas") +
+            " · " + gTotal + "h no total</p>" +
+            '<div class="sheet-summary"><span class="sheet-pct">' + gPct + '%</span>' +
+            '<span class="sheet-pct-lbl">' + (gDoing > 0 ? "concluído + em andamento" : "concluído") + "</span></div>" +
+            '<div class="bar" role="img" aria-label="' + esc(title) + ": " + gDone + " de " + gTotal +
+            " horas concluídas" + (gDoing > 0 ? ", " + gDoing + " em andamento" : "") +
+            (gPlanned > 0 ? ", " + gPlanned + " planejadas" : "") +
+            (gPending > 0 ? ", " + gPending + " pendentes" : "") + '">' +
+            '<i class="done" style="width:' + (gDone / gTotal) * 100 + '%"></i>' +
+            '<i class="doing" style="width:' + (gDoing / gTotal) * 100 + '%"></i>' +
+            '<i class="planned" style="width:' + (gPlanned / gTotal) * 100 + '%"></i></div>' +
+            '<dl class="sheet-stats">' + stats.map(function (s) {
+              return '<div class="sheet-stat"><dt><span class="dot" aria-hidden="true" style="background:' +
+                s.dot + s.opacity + '"></span>' + s.label + "</dt><dd>" + s.hours + "h<small>" +
+                Math.round((s.hours / gTotal) * 100) + "%</small></dd></div>";
+            }).join("") + "</dl>" +
+            '<ul class="sheet-list">' + group.map(disciplineRow).join("") + "</ul>";
+        }
+        function openPeriodSheet(period) {
+          openPeriod = period;
+          renderPeriodSheet();
+          $("period-sheet").hidden = false;
+          document.body.style.overflow = "hidden";
+          var back = $("period-content").querySelector("[data-close]");
+          if (back) back.focus();
+        }
+        function closePeriodSheet(restoreFocus) {
+          if (!openPeriod) return;
+          var period = openPeriod;
+          openPeriod = null;
+          $("period-sheet").hidden = true;
+          if (!tourOpen && !listOpen) document.body.style.overflow = "";
+          if (restoreFocus) {
+            var card = document.querySelector('[data-period="' + period + '"]');
+            if (card) card.focus();
+          }
+        }
+        /* Lista completa de disciplinas, atrás do botão na tela inicial. */
+        function openListSheet() {
+          listOpen = true;
+          render();
+          $("list-sheet").hidden = false;
+          document.body.style.overflow = "hidden";
+          var back = $("list-sheet").querySelector("[data-close-list]");
+          if (back) back.focus();
+        }
+        function closeListSheet(restoreFocus) {
+          if (!listOpen) return;
+          listOpen = false;
+          $("list-sheet").hidden = true;
+          if (!tourOpen && !openPeriod) document.body.style.overflow = "";
+          if (restoreFocus) $("btn-all-disciplines").focus();
+        }
+
+        /* Mudar o status de uma disciplina, venha o toque da lista completa
+           ou da telinha do período: atualiza a tela e sincroniza igual. */
+        function changeStatus(id, status, context) {
+          var item = items.filter(function (i) { return i.id === id; })[0];
+          if (!item || item.status === status) return;
+          item.status = status;
+          showNotice("");
+          render();
+          saveToFirestore();
+          var container = context === "period" ? $("period-content")
+            : context === "list" ? $("groups") : null;
+          if (container) {
+            var btn = container.querySelector(
+              '[data-id="' + id + '"][data-status="' + status + '"]');
+            if (btn) btn.focus({ preventScroll: true });
+          }
+        }
+
+        function showNotice(msg) {
+          document.querySelectorAll(".notice").forEach(function (el) {
+            el.textContent = msg || "";
+            el.hidden = !msg;
+          });
+        }
+        function setSync(busy, text) {
+          $("sync-status").classList.toggle("busy", !!busy);
+          $("sync-text").textContent = text;
+        }
+
+        /* ---------------- Tour de boas-vindas ----------------
+           Aparece só no primeiro acesso da conta: ao concluir ou pular,
+           grava tourVisto no documento da pessoa e nunca mais mostra. */
+        var TOUR_STEPS = [
+          {
+            title: "Bem-vindo ao painel",
+            body: "O gráfico mostra a sua integralização: quanto do curso você já concluiu, em horas. Você começa do zero, é só ir marcando as disciplinas que já fez.",
+            visual:
+              '<svg width="88" height="88" viewBox="0 0 88 88" style="transform:rotate(-90deg)">' +
+              '<circle cx="44" cy="44" r="34" fill="none" stroke="var(--pending)" stroke-width="10" />' +
+              '<circle cx="44" cy="44" r="34" fill="none" stroke="var(--planned)" stroke-width="10" stroke-dasharray="22 214" stroke-dashoffset="-162" />' +
+              '<circle cx="44" cy="44" r="34" fill="none" stroke="var(--doing)" stroke-width="10" stroke-dasharray="30 214" stroke-dashoffset="-132" />' +
+              '<circle cx="44" cy="44" r="34" fill="none" stroke="var(--done)" stroke-width="10" stroke-dasharray="132 214" />' +
+              "</svg>"
+          },
+          {
+            title: "Marque cada disciplina",
+            body: "Em cada disciplina, toque em Pendente, Planejada, Andamento ou Concluída. Planejada, em roxo, é para o que você quer pegar no próximo período; em andamento aparece em amarelo e concluída entra em verde no gráfico.",
+            visual:
+              '<div class="seg"><button type="button" tabindex="-1">Pendente</button>' +
+              '<button type="button" tabindex="-1" class="on-pl">Planejada</button>' +
+              '<button type="button" tabindex="-1">Andamento</button>' +
+              '<button type="button" tabindex="-1" class="on-c">Concluída</button></div>'
+          },
+          {
+            title: "Filtre e acompanhe por período",
+            body: "Os cartões mostram o progresso de cada período: toque num cartão para abrir aquele período. Para a lista completa, toque em Todas as disciplinas e use os filtros por status.",
+            visual:
+              '<button type="button" tabindex="-1" class="filter on">Todas</button>' +
+              '<button type="button" tabindex="-1" class="filter">Pendentes</button>' +
+              '<button type="button" tabindex="-1" class="filter">Planejadas</button>' +
+              '<button type="button" tabindex="-1" class="filter">Em andamento</button>' +
+              '<button type="button" tabindex="-1" class="filter">Concluídas</button>'
+          },
+          {
+            title: "Sincroniza entre aparelhos",
+            body: "Tudo fica salvo na sua conta automaticamente. Entre com o mesmo e-mail e senha no celular ou no computador e o painel estará igual.",
+            visual: '<span class="sync-pill"><i></i>Sincronizado</span>'
+          }
+        ];
+        var tourStep = 0;
+        var tourOpen = false;
+        var tourShownThisSession = false;
+
+        function renderTour() {
+          var step = TOUR_STEPS[tourStep];
+          var last = tourStep === TOUR_STEPS.length - 1;
+          $("tour-visual").innerHTML = step.visual;
+          $("tour-title").textContent = step.title;
+          $("tour-body").textContent = step.body;
+          $("tour-dots").innerHTML = TOUR_STEPS.map(function (_, i) {
+            return '<i class="' + (i === tourStep ? "on" : "") + '"></i>';
+          }).join("");
+          $("tour-skip").hidden = last;
+          $("tour-next").textContent = last ? "Começar" : "Próximo";
+        }
+        function openTour() {
+          if (tourOpen) return;
+          tourOpen = true;
+          tourShownThisSession = true;
+          tourStep = 0;
+          renderTour();
+          $("tour").hidden = false;
+          document.body.style.overflow = "hidden";
+          $("tour-next").focus();
+        }
+        function hideTour() {
+          tourOpen = false;
+          $("tour").hidden = true;
+          document.body.style.overflow = "";
+        }
+        function finishTour() {
+          hideTour();
+          saveToFirestore({ tourVisto: true });
+        }
+
+        /* ---------------- Firebase ---------------- */
+        var firebaseConfig = {
+          apiKey: "AIzaSyA0PYr0-J0S7D57VHcdxuyfNZDnNCtp_8g",
+          authDomain: "painel-graduacao.firebaseapp.com",
+          projectId: "painel-graduacao",
+          storageBucket: "painel-graduacao.firebasestorage.app",
+          messagingSenderId: "571282370002",
+          appId: "1:571282370002:web:9b2a3ad443c297d73b2c0b"
+        };
+
+        var auth = null, db = null, userRef = null, unsubscribe = null, seeding = false;
+
+        function showScreen(name) {
+          $("screen-loading").hidden = name !== "loading";
+          $("screen-login").hidden = name !== "login";
+          $("screen-panel").hidden = name !== "panel";
+        }
+
+        function currentStatusMap() {
+          var map = {};
+          items.forEach(function (i) { map[String(i.id)] = i.status; });
+          return map;
+        }
+
+        function applyStatusMap(map) {
+          items.forEach(function (i) {
+            var s = map && map[String(i.id)];
+            i.status = validStatus(s) ? s : "p";
+          });
+          render();
+        }
+
+        function saveToFirestore(extra) {
+          if (!userRef) return Promise.resolve();
+          setSync(true, "Salvando…");
+          /* O campo "atividades" de documentos antigos não é mais
+             lido nem escrito: com merge, ele fica como estava, sem
+             apagar nada. Atividades agora vivem nos Lembretes. */
+          var data = {
+            status: currentStatusMap(),
+            atualizadoEm: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (extra) {
+            Object.keys(extra).forEach(function (k) { data[k] = extra[k]; });
+          }
+          return userRef.set(data, { merge: true }).then(function () {
+            setSync(false, "Sincronizado");
+          }).catch(function () {
+            setSync(true, "Sem sincronizar");
+            showNotice("Não consegui salvar a alteração. Verifique a conexão e tente de novo.");
+          });
+        }
+
+        function subscribe(user) {
+          if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+          userRef = db.collection("usuarios").doc(user.uid);
+          seeding = false;
+          tourShownThisSession = false;
+          setSync(true, "Carregando…");
+          unsubscribe = userRef.onSnapshot(function (snap) {
+            if (!snap.exists) {
+              /* Primeiro acesso da conta: começa do zero, tudo pendente,
+                 e apresenta o tour de boas-vindas. */
+              if (!seeding) {
+                seeding = true;
+                applyStatusMap(seedStatus());
+                saveToFirestore();
+                openTour();
+              }
+              return;
+            }
+            /* Eco da nossa própria gravação: a tela já reflete a mudança. */
+            if (snap.metadata.hasPendingWrites) return;
+            setSync(false, "Sincronizado");
+            applyStatusMap(snap.data().status);
+            /* Conta que ainda não viu o tour (ex.: criada antes dele). */
+            if (snap.data().tourVisto !== true && !tourShownThisSession) openTour();
+          }, function () {
+            setSync(true, "Sem sincronizar");
+            showNotice("Não consegui carregar os dados sincronizados. Verifique a conexão e recarregue a página.");
+          });
+        }
+
+        /* ---------------- Login ---------------- */
+        var mode = "login"; /* ou "create" */
+
+        function loginError(msg) {
+          var el = $("login-error");
+          el.textContent = msg || "";
+          el.hidden = !msg;
+          if (msg) $("login-ok").hidden = true;
+        }
+        function loginOk(msg) {
+          var el = $("login-ok");
+          el.textContent = msg || "";
+          el.hidden = !msg;
+          if (msg) $("login-error").hidden = true;
+        }
+        function setMode(next) {
+          mode = next;
+          $("login-submit").textContent = mode === "create" ? "Criar conta" : "Entrar";
+          $("login-toggle").textContent = mode === "create" ? "Já tenho conta" : "Criar conta";
+          $("login-password").setAttribute("autocomplete", mode === "create" ? "new-password" : "current-password");
+          loginError("");
+          loginOk("");
+        }
+        function friendlyAuthError(err) {
+          switch (err && err.code) {
+            case "auth/invalid-credential":
+            case "auth/wrong-password":
+            case "auth/user-not-found":
+              return "E-mail ou senha incorretos.";
+            case "auth/email-already-in-use":
+              return "Este e-mail já tem conta. Faça login.";
+            case "auth/weak-password":
+              return "A senha precisa ter pelo menos 6 caracteres.";
+            case "auth/invalid-email":
+              return "E-mail inválido.";
+            case "auth/too-many-requests":
+              return "Muitas tentativas. Aguarde um pouco e tente de novo.";
+            case "auth/network-request-failed":
+              return "Sem conexão. Verifique a internet e tente de novo.";
+            default:
+              return "Não consegui concluir. Tente de novo.";
+          }
+        }
+
+        function init() {
+          /* Os controles da interface são ligados antes do Firebase, para a
+             tela de login continuar respondendo mesmo se o CDN falhar. */
+          $("login-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var email = $("login-email").value.trim();
+            var password = $("login-password").value;
+            if (!email || !password) {
+              loginError("Preencha e-mail e senha.");
+              return;
+            }
+            if (!auth) {
+              loginError("Não consegui carregar o serviço de login. Verifique a conexão e recarregue a página.");
+              return;
+            }
+            var btn = $("login-submit");
+            btn.disabled = true;
+            loginError("");
+            loginOk("");
+            var action = mode === "create"
+              ? auth.createUserWithEmailAndPassword(email, password)
+              : auth.signInWithEmailAndPassword(email, password);
+            action.catch(function (err) {
+              loginError(friendlyAuthError(err));
+            }).then(function () {
+              btn.disabled = false;
+            });
+          });
+
+          $("login-toggle").addEventListener("click", function () {
+            setMode(mode === "create" ? "login" : "create");
+          });
+
+          $("login-forgot").addEventListener("click", function () {
+            var email = $("login-email").value.trim();
+            if (!email) {
+              loginError("Digite o seu e-mail acima para receber o link de redefinição.");
+              $("login-email").focus();
+              return;
+            }
+            if (!auth) {
+              loginError("Não consegui carregar o serviço de login. Verifique a conexão e recarregue a página.");
+              return;
+            }
+            auth.sendPasswordResetEmail(email).then(function () {
+              loginOk("Enviei um link de redefinição para " + email + ".");
+            }).catch(function (err) {
+              loginError(friendlyAuthError(err));
+            });
+          });
+
+          $("btn-logout").addEventListener("click", function () {
+            if (auth) auth.signOut();
+          });
+
+          /* ---------------- Tour de boas-vindas ---------------- */
+          $("tour-next").addEventListener("click", function () {
+            if (tourStep < TOUR_STEPS.length - 1) {
+              tourStep += 1;
+              renderTour();
+              $("tour-next").focus();
+            } else {
+              finishTour();
+            }
+          });
+          $("tour-skip").addEventListener("click", finishTour);
+          $("tour-close").addEventListener("click", finishTour);
+          $("tour").addEventListener("click", function (e) {
+            if (e.target === $("tour")) finishTour();
+          });
+          document.addEventListener("keydown", function (e) {
+            if (e.key !== "Escape") return;
+            if (tourOpen) finishTour();
+            else if (openPeriod) closePeriodSheet(true);
+            else if (listOpen) closeListSheet(true);
+          });
+
+          /* ---------------- Interações do painel ---------------- */
+          $("btn-all-disciplines").addEventListener("click", openListSheet);
+          $("list-sheet").addEventListener("click", function (e) {
+            if (e.target === $("list-sheet") || e.target.closest("[data-close-list]")) {
+              closeListSheet(true);
+            }
+          });
+          $("filters").addEventListener("click", function (e) {
+            var btn = e.target.closest("[data-filter]");
+            if (!btn) return;
+            filter = btn.getAttribute("data-filter");
+            render();
+            var current = $("filters").querySelector('[data-filter="' + filter + '"]');
+            if (current) current.focus({ preventScroll: true });
+          });
+
+          $("groups").addEventListener("click", function (e) {
+            var btn = e.target.closest("[data-status]");
+            if (!btn) return;
+            changeStatus(Number(btn.getAttribute("data-id")), btn.getAttribute("data-status"), "list");
+          });
+
+          /* Cartão de período abre a telinha daquele período. */
+          $("periods").addEventListener("click", function (e) {
+            var card = e.target.closest("[data-period]");
+            if (!card) return;
+            openPeriodSheet(card.getAttribute("data-period"));
+          });
+          $("period-sheet").addEventListener("click", function (e) {
+            if (e.target === $("period-sheet") || e.target.closest("[data-close]")) {
+              closePeriodSheet(true);
+              return;
+            }
+            var btn = e.target.closest("[data-status]");
+            if (!btn) return;
+            changeStatus(Number(btn.getAttribute("data-id")), btn.getAttribute("data-status"), "period");
+          });
+
+          $("btn-reset").addEventListener("click", function () {
+            var btn = $("btn-reset");
+            if (!confirmReset) {
+              confirmReset = true;
+              btn.textContent = "Clique de novo para confirmar";
+              btn.classList.add("confirm");
+              resetTimer = setTimeout(function () {
+                confirmReset = false;
+                btn.textContent = "Zerar progresso";
+                btn.classList.remove("confirm");
+              }, 3000);
+              return;
+            }
+            if (resetTimer) clearTimeout(resetTimer);
+            confirmReset = false;
+            btn.textContent = "Zerar progresso";
+            btn.classList.remove("confirm");
+            showNotice("");
+            applyStatusMap(seedStatus());
+            saveToFirestore();
+          });
+
+          if (typeof firebase === "undefined") {
+            showScreen("login");
+            loginError("Não consegui carregar o serviço de login. Verifique a conexão e recarregue a página.");
+            $("login-submit").disabled = true;
+            return;
+          }
+          firebase.initializeApp(firebaseConfig);
+          auth = firebase.auth();
+          db = firebase.firestore();
+
+          auth.onAuthStateChanged(function (user) {
+            if (user) {
+              $("account-email").textContent = user.email || "";
+              showNotice("");
+              showScreen("panel");
+              render();
+              subscribe(user);
+            } else {
+              if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+              userRef = null;
+              closePeriodSheet(false);
+              closeListSheet(false);
+              hideTour();
+              showScreen("login");
+            }
+          });
+        }
+
+        render();
+        init();
+      })();
+    </script>
+  </body>
+</html>
