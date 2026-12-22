@@ -33,6 +33,7 @@
         --planned-text: #7a4dff;
         --on-planned: #ffffff;
         --pending: #93a9bc;
+        --pending-text: #5d7488;
         --danger: #d92d20;
         --danger-bg: rgba(217, 45, 32, 0.1);
         --track: #e8eef2;
@@ -56,7 +57,6 @@
         --fs-button-sm: 0.8125rem;
         --fs-button-primary: 0.9375rem;
         --fs-field: 1rem;
-        --fs-hero-pct: 2.75rem;
         --fs-stat-value: 1.75rem;
         --fs-sheet-title: 1.5rem;
         --fs-sheet-pct: 2.25rem;
@@ -83,6 +83,7 @@
           --planned-text: #a581ff;
           --on-planned: #ffffff;
           --pending: #93a9bc;
+          --pending-text: #a9bfd1;
           --danger: #ff6b5e;
           --danger-bg: rgba(255, 107, 94, 0.16);
           --track: #2e343a;
@@ -135,20 +136,33 @@
       .hero { margin-top: 2rem; padding: 1.5rem; }
       @media (min-width: 640px) { .hero { padding: 2.25rem; } }
       .hero-in { display: flex; flex-direction: column; align-items: center; gap: 2.5rem; }
-      @media (min-width: 640px) { .hero-in { flex-direction: row; gap: 3.5rem; } }
-      .ring-box { display: flex; flex-direction: column; align-items: center; flex: none; }
-      .ring { position: relative; width: 13rem; height: 13rem; }
+      /* A caixa do gráfico ficou mais larga para caber os percentuais
+         ao lado das fatias, então o resumo só vai para o lado dela em
+         telas mais largas; abaixo disso ele fica embaixo, sem apertar. */
+      @media (min-width: 768px) { .hero-in { flex-direction: row; gap: 3.5rem; } }
+      .ring-box {
+        display: flex; flex-direction: column; align-items: center; flex: none;
+        width: min(18rem, 100%);
+      }
+      /* A caixa do gráfico reserva uma margem ao redor do anel para
+         o percentual de cada status ficar ao lado da fatia dele, fora
+         do anel: sem percentual no centro, sem legenda embaixo e sem
+         percentual nas linhas de valores do resumo. A posição de
+         cada percentual (left/top) é calculada no render a partir do
+         meio da fatia correspondente. */
+      .ring-wrap { position: relative; width: 100%; aspect-ratio: 1; }
+      .ring { position: absolute; inset: 13.9%; }
       .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
       .ring .arc { transition: stroke-dasharray 0.5s ease, stroke-dashoffset 0.5s ease; }
-      .ring .center {
-        position: absolute; inset: 0; display: flex; flex-direction: column;
-        align-items: center; justify-content: center;
+      .ring-pct {
+        position: absolute; transform: translate(-50%, -50%);
+        font-size: var(--fs-card-title); font-weight: 600;
+        line-height: 1; white-space: nowrap; pointer-events: none;
       }
-      .ring .pct { font-size: var(--fs-hero-pct); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
-      .ring .lbl { margin-top: 0.25rem; font-size: var(--fs-caption); font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); }
-      .plus { margin: 1rem 0 0; min-height: 1.5rem; font-size: var(--fs-secondary); font-weight: 500; text-align: center; }
-      .plus .p-doing { color: var(--doing-text); }
-      .plus .p-planned { color: var(--planned-text); }
+      .ring-pct-done { color: var(--done-text); }
+      .ring-pct-doing { color: var(--doing-text); }
+      .ring-pct-planned { color: var(--planned-text); }
+      .ring-pct-pending { color: var(--pending-text); }
       /* Grade de 2 colunas com os 5 números e, na sexta célula (à direita
          do Total), a mensagem de resumo. Em telas estreitas o Total e a
          mensagem ocupam a largura toda, um abaixo do outro. */
@@ -481,19 +495,23 @@
       <section class="card hero" aria-label="Integralização">
         <div class="hero-in">
           <div class="ring-box">
-            <div class="ring">
-              <svg viewBox="0 0 200 200" role="img" id="ring-svg" aria-label="Integralização">
-                <circle cx="100" cy="100" r="84" fill="none" stroke="var(--pending)" stroke-width="16" />
-                <circle class="arc" id="arc-planned" cx="100" cy="100" r="84" fill="none" stroke="var(--planned)" stroke-width="16" stroke-dasharray="0 999" />
-                <circle class="arc" id="arc-doing" cx="100" cy="100" r="84" fill="none" stroke="var(--doing)" stroke-width="16" stroke-dasharray="0 999" />
-                <circle class="arc" id="arc-done" cx="100" cy="100" r="84" fill="none" stroke="var(--done)" stroke-width="16" stroke-dasharray="0 999" />
-              </svg>
-              <div class="center">
-                <span class="pct" id="ring-pct">0%</span>
-                <span class="lbl">integralização</span>
+            <div class="ring-wrap">
+              <div class="ring" role="img" id="ring-img" aria-label="Integralização">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle class="arc" id="arc-done" cx="100" cy="100" r="84" fill="none" stroke="var(--done)" stroke-width="16" stroke-dasharray="0 999" />
+                  <circle class="arc" id="arc-doing" cx="100" cy="100" r="84" fill="none" stroke="var(--doing)" stroke-width="16" stroke-dasharray="0 999" />
+                  <circle class="arc" id="arc-planned" cx="100" cy="100" r="84" fill="none" stroke="var(--planned)" stroke-width="16" stroke-dasharray="0 999" />
+                  <circle class="arc" id="arc-pending" cx="100" cy="100" r="84" fill="none" stroke="var(--pending)" stroke-width="16" stroke-dasharray="0 999" />
+                </svg>
               </div>
+              <!-- Percentual de cada status, ao lado da fatia dele no
+                   gráfico (posição e texto vêm do render; o aria-label
+                   do gráfico já traz os mesmos números) -->
+              <span class="ring-pct ring-pct-done" id="pct-done" aria-hidden="true"></span>
+              <span class="ring-pct ring-pct-doing" id="pct-doing" aria-hidden="true"></span>
+              <span class="ring-pct ring-pct-planned" id="pct-planned" aria-hidden="true"></span>
+              <span class="ring-pct ring-pct-pending" id="pct-pending" aria-hidden="true"></span>
             </div>
-            <p class="plus" id="ring-plus"></p>
           </div>
           <div class="hero-side">
             <dl class="stats" id="stats"></dl>
@@ -686,18 +704,91 @@
           var doingPct = total ? doing / total : 0;
           var plannedPct = total ? planned / total : 0;
 
-          $("ring-pct").textContent = Math.round(donePct * 100) + "%";
-          $("ring-svg").setAttribute("aria-label", "Integralização de " + Math.round(donePct * 100) + "%");
-          var plusParts = [];
-          if (doing > 0) plusParts.push('<span class="p-doing">+' + Math.round(doingPct * 100) + "% em andamento</span>");
-          if (planned > 0) plusParts.push('<span class="p-planned">' + Math.round(plannedPct * 100) + "% planejado</span>");
-          $("ring-plus").innerHTML = plusParts.join(" · ");
-          var arcDone = $("arc-done"), arcDoing = $("arc-doing"), arcPlanned = $("arc-planned");
-          arcDone.setAttribute("stroke-dasharray", donePct * RING_C + " " + RING_C);
-          arcDoing.setAttribute("stroke-dasharray", doingPct * RING_C + " " + RING_C);
-          arcDoing.setAttribute("stroke-dashoffset", -donePct * RING_C);
-          arcPlanned.setAttribute("stroke-dasharray", plannedPct * RING_C + " " + RING_C);
-          arcPlanned.setAttribute("stroke-dashoffset", -(donePct + doingPct) * RING_C);
+          /* O gráfico é o inteiro da carga horária total do curso,
+             dividido só pelos quatro status, sem trilho ou parte
+             neutra sobrando. O percentual de cada status, calculado
+             sobre a carga horária total com uma casa decimal, fica ao
+             lado da fatia dele, fora do anel e na cor correspondente:
+             nada no centro, nenhuma legenda embaixo e nenhum
+             percentual nas linhas de valores. Status com zero horas
+             não ganha rótulo ao lado do gráfico, para não sobrepor os
+             outros, mas a linha dele no resumo continua aparecendo. */
+          function sharePctText(hours) {
+            return (total ? (hours / total) * 100 : 0).toLocaleString("pt-BR", {
+              minimumFractionDigits: 1, maximumFractionDigits: 1
+            }) + "%";
+          }
+          $("ring-img").setAttribute("aria-label",
+            "Gráfico da carga horária total do curso (" + total +
+            "h) dividido em concluída de " + done + "h (" + sharePctText(done) +
+            "), em andamento de " + doing + "h (" + sharePctText(doing) +
+            "), planejada de " + planned + "h (" + sharePctText(planned) +
+            ") e pendente de " + pending + "h (" + sharePctText(pending) + ").");
+          var ringParts = [
+            { arc: "arc-done", pct: "pct-done", hours: done },
+            { arc: "arc-doing", pct: "pct-doing", hours: doing },
+            { arc: "arc-planned", pct: "pct-planned", hours: planned },
+            { arc: "arc-pending", pct: "pct-pending", hours: pending }
+          ];
+          var ringStart = 0;
+          ringParts.forEach(function (part) {
+            var len = total ? (part.hours / total) * RING_C : 0;
+            var arc = $(part.arc);
+            arc.setAttribute("stroke-dasharray", len + " " + RING_C);
+            arc.setAttribute("stroke-dashoffset", String(-ringStart));
+            /* Ângulo do meio da fatia, em graus a partir do topo e no
+               sentido horário (o desenho começa no topo). */
+            part.angle = total ? ((ringStart + len / 2) / RING_C) * 360 : 0;
+            ringStart += len;
+          });
+          /* Fatias vizinhas muito pequenas (como a de em andamento)
+             teriam os percentuais um sobre o outro se cada um ficasse
+             exatamente no meio da fatia. Então os rótulos visíveis
+             guardam uma distância angular mínima entre si, afastando
+             só o necessário ao longo do anel para continuarem
+             legíveis e encostados na cor deles. */
+          var visibleParts = ringParts.filter(function (part) { return part.hours > 0; });
+          var MIN_LABEL_GAP = 30;
+          visibleParts.forEach(function (part) { part.midAngle = part.angle; });
+          for (var pass = 0; pass < 200 && visibleParts.length > 1; pass++) {
+            var moved = false;
+            var i, limit;
+            for (i = 1; i < visibleParts.length; i++) {
+              limit = visibleParts[i - 1].angle + MIN_LABEL_GAP;
+              if (visibleParts[i].angle < limit) { visibleParts[i].angle = limit; moved = true; }
+            }
+            limit = visibleParts[visibleParts.length - 1].angle + MIN_LABEL_GAP - 360;
+            if (visibleParts[0].angle < limit) { visibleParts[0].angle = limit; moved = true; }
+            for (i = visibleParts.length - 2; i >= 0; i--) {
+              limit = visibleParts[i + 1].angle - MIN_LABEL_GAP;
+              if (visibleParts[i].angle > limit) { visibleParts[i].angle = limit; moved = true; }
+            }
+            limit = visibleParts[0].angle + 360 - MIN_LABEL_GAP;
+            if (visibleParts[visibleParts.length - 1].angle > limit) {
+              visibleParts[visibleParts.length - 1].angle = limit; moved = true;
+            }
+            if (!moved) break;
+          }
+          /* Recentra o afastamento: em vez de empurrar só os últimos
+             rótulos do grupo apertado, distribui o deslocamento entre
+             todos, para nenhum ficar longe demais da fatia dele. */
+          var totalShift = visibleParts.reduce(function (acc, part) {
+            return acc + (part.angle - part.midAngle);
+          }, 0);
+          if (totalShift !== 0) {
+            visibleParts.forEach(function (part) {
+              part.angle -= totalShift / visibleParts.length;
+            });
+          }
+          ringParts.forEach(function (part) {
+            var label = $(part.pct);
+            label.hidden = part.hours === 0;
+            if (label.hidden) return;
+            label.textContent = sharePctText(part.hours);
+            var angle = (part.angle - 90) * Math.PI / 180;
+            label.style.left = (50 + 43.5 * Math.cos(angle)) + "%";
+            label.style.top = (50 + 43.5 * Math.sin(angle)) + "%";
+          });
 
           var stats = [
             { label: "Concluída", hours: done, count: countBy(items, "c"), dot: "var(--done)", opacity: "" },
